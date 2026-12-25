@@ -140,9 +140,13 @@ tools:
   config: navi
   release:
     repo: denisidoro/navi
+    version: v2.24.0
     assets:
       amd64: ^navi-.*-x86_64-unknown-linux-musl\.tar\.gz$
-      arm64: ^navi-.*-aarch64-unknown-linux-musl\.tar\.gz$
+      arm64: ^navi-.*-aarch64-unknown-linux-gnu\.tar\.gz$
+    sha256:
+      amd64: f334047479241f7c8b48d091f4e814dcc798a51a74dfd04ee63cbf67e8c921ba
+      arm64: de99e69906a0e06ffd30a329645e15f9e96a6b42c49eaac8baccac9bc314768a
 - name: jq
   category: general
   description: jq
@@ -160,6 +164,8 @@ tools:
   bin: zoxide
   packages:
     apt:
+    - zoxide
+    dnf:
     - zoxide
     pacman:
     - zoxide
@@ -184,7 +190,7 @@ tools:
     repo: starship/starship
     assets:
       amd64: ^starship-x86_64-unknown-linux-gnu\.tar\.gz$
-      arm64: ^starship-aarch64-unknown-linux-gnu\.tar\.gz$
+      arm64: ^starship-aarch64-unknown-linux-musl\.tar\.gz$
 - name: atuin
   category: shell
   description: Shell history search (Ctrl+R replacement)
@@ -240,6 +246,15 @@ tools:
     assets:
       amd64: ^lazygit_.*_linux_x86_64\.tar\.gz$
       arm64: ^lazygit_.*_linux_arm64\.tar\.gz$
+- name: actionlint
+  category: git
+  description: Static checker for GitHub Actions workflow files
+  bin: actionlint
+  release:
+    repo: rhysd/actionlint
+    assets:
+      amd64: ^actionlint_.*_linux_amd64\.tar\.gz$
+      arm64: ^actionlint_.*_linux_arm64\.tar\.gz$
 - name: dive
   category: containers
   description: Docker image layer explorer
@@ -363,6 +378,40 @@ tools:
     - ansible
     pacman:
     - ansible
+- name: age
+  category: security
+  description: Simple, modern file encryption tool
+  bin: age
+  packages:
+    apt:
+    - age
+    dnf:
+    - age
+    pacman:
+    - age
+- name: sops
+  category: security
+  description: Secrets editor for encrypted YAML/JSON/ENV files
+  bin: sops
+  release:
+    repo: getsops/sops
+    raw: true
+    assets:
+      amd64: ^sops-v.*\.linux\.amd64$
+      arm64: ^sops-v.*\.linux\.arm64$
+- name: build-essential
+  category: development
+  description: C/C++ compiler toolchain for native builds
+  bin: gcc
+  packages:
+    apt:
+    - build-essential
+    dnf:
+    - gcc
+    - gcc-c++
+    - make
+    pacman:
+    - base-devel
 - name: python3
   category: development
   description: Python 3 runtime
@@ -409,15 +458,40 @@ tools:
     - rust
 - name: node
   category: development
-  description: Node.js JavaScript runtime
+  description: Node.js JavaScript runtime and npm
   bin: node
   packages:
     apt:
     - nodejs
+    - npm
     dnf:
     - nodejs
+    - npm
     pacman:
     - nodejs
+    - npm
+- name: uv
+  category: development
+  description: Fast Python package and project manager (uv + uvx)
+  bin: uv
+  extra_bins:
+  - uvx
+  release:
+    repo: astral-sh/uv
+    assets:
+      amd64: ^uv-x86_64-unknown-linux-gnu\.tar\.gz$
+      arm64: ^uv-aarch64-unknown-linux-gnu\.tar\.gz$
+- name: bun
+  category: development
+  description: Fast JavaScript runtime and package manager (bun + bunx)
+  bin: bun
+  bin_aliases:
+  - bunx
+  release:
+    repo: oven-sh/bun
+    assets:
+      amd64: ^bun-linux-x64\.zip$
+      arm64: ^bun-linux-aarch64\.zip$
 - name: nvim
   category: editors
   description: Neovim, minimal Nord config
@@ -430,15 +504,3 @@ tools:
     - neovim
     pacman:
     - neovim
-- name: opencode
-  category: ai
-  description: Configuration for an externally installed opencode
-  bin: opencode
-  config: opencode
-  external: true
-- name: omp
-  category: ai
-  description: Configuration for an externally installed omp
-  bin: omp
-  config: omp
-  external: true

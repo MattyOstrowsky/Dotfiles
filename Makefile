@@ -1,7 +1,9 @@
+VERSION ?= dev
+
 .PHONY: build install list test clean
 
 build:
-	cd installer && CGO_ENABLED=0 go build -trimpath -o dotfiles-install .
+	cd installer && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o dotfiles-install .
 
 install: build
 	./installer/dotfiles-install

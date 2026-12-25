@@ -21,6 +21,7 @@ tools:
 - git
 - gh
 - lazygit
+- actionlint
 - dive
 - lazydocker
 - docker
@@ -28,11 +29,15 @@ tools:
 - kubectl
 - helm
 - k9s
+- age
+- sops
+- build-essential
 - python3
 - go
+- node
+- uv
+- bun
 - nvim
-- opencode
-- omp
 install: false
 configs: true
 config_mode: link

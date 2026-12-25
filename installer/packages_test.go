@@ -43,3 +43,20 @@ func TestNativeDryRunNeverExecutesPackageManager(t *testing.T) {
 		t.Fatal("executed apt-get")
 	}
 }
+func TestAptProvidesMatch(t *testing.T) {
+	sample := "installed\tnodejs-dev, nodejs-doc, nodejs-legacy, npm\n" +
+		"deinstall\tother-pkg (= 1.0)\n" +
+		"installed\tfoo (= 2.0), bar\n"
+	if !aptProvidesMatch(sample, "npm") {
+		t.Fatal("expected npm provided by installed nodejs")
+	}
+	if !aptProvidesMatch(sample, "foo") {
+		t.Fatal("expected versioned provide foo to match")
+	}
+	if aptProvidesMatch(sample, "other-pkg") {
+		t.Fatal("deinstalled package must not satisfy provides")
+	}
+	if aptProvidesMatch(sample, "missing") {
+		t.Fatal("unexpected match")
+	}
+}

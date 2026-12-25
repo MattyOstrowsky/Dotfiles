@@ -64,8 +64,22 @@ func TestStrictProfileAndJSON(t *testing.T) {
 	if err := decodeStrict([]byte(`{"version":1,"tools":["fish"],"configs":false}`), &p); err != nil {
 		t.Fatal(err)
 	}
-	if p.Configs || !p.Install || p.ConfigMode != "copy" {
+	if p.Configs || !p.Install || p.Upgrade || p.ConfigMode != "copy" {
 		t.Fatal(p)
+	}
+	p = defaultProfile()
+	if err := decodeStrict([]byte("version: 1\ntools: [uv]\nupgrade: true\n"), &p); err != nil {
+		t.Fatal(err)
+	}
+	if !p.Upgrade {
+		t.Fatal("expected upgrade=true from YAML")
+	}
+	p = defaultProfile()
+	if err := decodeStrict([]byte(`{"version":1,"tools":["uv"],"upgrade":true}`), &p); err != nil {
+		t.Fatal(err)
+	}
+	if !p.Upgrade {
+		t.Fatal("expected upgrade=true from JSON")
 	}
 }
 func TestExamples(t *testing.T) {
@@ -73,7 +87,7 @@ func TestExamples(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"vps.yaml", "workstation.yaml", "config-only.json"} {
+	for _, name := range []string{"vps.yaml", "workstation.yaml", "wsl.yaml", "config-only.json"} {
 		p, err := readProfile(filepath.Join("examples", name))
 		if err != nil {
 			t.Fatal(err)
@@ -112,6 +126,19 @@ func TestPickerCategoryAndModes(t *testing.T) {
 	m = updated.(picker)
 	if m.profile.Configs {
 		t.Fatal("config toggle")
+	}
+	if m.profile.Upgrade {
+		t.Fatal("upgrade must default to false")
+	}
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'u'}})
+	m = updated.(picker)
+	if !m.profile.Upgrade || !m.selection().Upgrade {
+		t.Fatal("upgrade toggle on")
+	}
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'u'}})
+	m = updated.(picker)
+	if m.profile.Upgrade || m.selection().Upgrade {
+		t.Fatal("upgrade toggle off")
 	}
 	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m = updated.(picker)

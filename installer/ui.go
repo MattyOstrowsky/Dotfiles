@@ -130,6 +130,8 @@ func (m picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.profile.Configs = !m.profile.Configs
 		case "i":
 			m.profile.Install = !m.profile.Install
+		case "u":
+			m.profile.Upgrade = !m.profile.Upgrade
 		case "m":
 			if m.profile.ConfigMode == "copy" {
 				m.profile.ConfigMode = "link"
@@ -175,7 +177,7 @@ func (m picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m picker) View() string {
 	var b strings.Builder
 	b.WriteString(nordTitle.Render("DOTFILES / NORD") + "\n")
-	fmt.Fprintf(&b, "[i] install: %t   [c] configs: %t   [m] %s   [b] conflicts: %s\n", m.profile.Install, m.profile.Configs, m.profile.ConfigMode, m.profile.Conflict)
+	fmt.Fprintf(&b, "[i] install: %t   [u] upgrade: %t   [c] configs: %t   [m] %s   [b] conflicts: %s\n", m.profile.Install, m.profile.Upgrade, m.profile.Configs, m.profile.ConfigMode, m.profile.Conflict)
 	if m.review {
 		p := m.selection()
 		b.WriteString("\nApply selection:\n" + strings.Join(p.Tools, ", ") + "\n")

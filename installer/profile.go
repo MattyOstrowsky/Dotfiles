@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	_ "embed"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
@@ -16,22 +17,26 @@ import (
 var catalogYAML []byte
 
 type Release struct {
-	VersionURL  string            `yaml:"version_url"`
-	URL         string            `yaml:"url"`
-	ChecksumURL string            `yaml:"checksum_url"`
-	Raw         bool              `yaml:"raw"`
-	Repo        string            `yaml:"repo"`
-	Assets      map[string]string `yaml:"assets"`
+	Version     string            `yaml:"version,omitempty"`
+	VersionURL  string            `yaml:"version_url,omitempty"`
+	URL         string            `yaml:"url,omitempty"`
+	ChecksumURL string            `yaml:"checksum_url,omitempty"`
+	Raw         bool              `yaml:"raw,omitempty"`
+	Repo        string            `yaml:"repo,omitempty"`
+	Assets      map[string]string `yaml:"assets,omitempty"`
+	SHA256      map[string]string `yaml:"sha256,omitempty"`
 }
 type Tool struct {
 	Name        string              `yaml:"name"`
 	Category    string              `yaml:"category"`
 	Description string              `yaml:"description"`
 	Bin         string              `yaml:"bin"`
-	Config      string              `yaml:"config"`
-	Packages    map[string][]string `yaml:"packages"`
-	Release     *Release            `yaml:"release"`
-	External    bool                `yaml:"external"`
+	ExtraBins   []string            `yaml:"extra_bins,omitempty"`
+	BinAliases  []string            `yaml:"bin_aliases,omitempty"`
+	Config      string              `yaml:"config,omitempty"`
+	Packages    map[string][]string `yaml:"packages,omitempty"`
+	Release     *Release            `yaml:"release,omitempty"`
+	External    bool                `yaml:"external,omitempty"`
 }
 type Catalog struct {
 	Tools []Tool `yaml:"tools"`
@@ -43,6 +48,7 @@ type Profile struct {
 	Exclude    []string `yaml:"exclude,omitempty"`
 	Packages   []string `yaml:"packages,omitempty"`
 	Install    bool     `yaml:"install"`
+	Upgrade    bool     `yaml:"upgrade,omitempty"`
 	Configs    bool     `yaml:"configs"`
 	ConfigMode string   `yaml:"config_mode"`
 	Conflict   string   `yaml:"conflict"`
@@ -80,10 +86,20 @@ func loadCatalog() (Catalog, error) {
 		if t.Config != "" && (!validName.MatchString(t.Config) || strings.Contains(t.Config, "..")) {
 			return c, fmt.Errorf("invalid config: %s", t.Config)
 		}
+		for _, extra := range append(append([]string{}, t.ExtraBins...), t.BinAliases...) {
+			if !validName.MatchString(extra) || strings.Contains(extra, "..") {
+				return c, fmt.Errorf("invalid binary name %q on %s", extra, t.Name)
+			}
+		}
 		if t.Release != nil {
 			for _, pattern := range t.Release.Assets {
 				if _, err := regexp.Compile(pattern); err != nil {
 					return c, err
+				}
+			}
+			for arch, sum := range t.Release.SHA256 {
+				if hash, err := hex.DecodeString(sum); err != nil || len(hash) != 32 {
+					return c, fmt.Errorf("invalid sha256 for %s (%s)", t.Name, arch)
 				}
 			}
 		}

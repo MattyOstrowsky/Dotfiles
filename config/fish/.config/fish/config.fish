@@ -16,7 +16,7 @@ set -l cargo_home "$HOME/.cargo"
 set -q CARGO_HOME; and set cargo_home "$CARGO_HOME"
 set -l bun_home "$HOME/.bun"
 set -q BUN_INSTALL; and set bun_home "$BUN_INSTALL"
-set -l optional_paths "$HOME/.local/bin" "$cargo_home/bin" "$bun_home/bin" "$HOME/.local/share/fnm" "$HOME/.atuin/bin" /usr/local/go/bin
+set -l optional_paths "$HOME/.local/bin" "$HOME/.gemini/antigravity-cli/bin" "$cargo_home/bin" "$bun_home/bin" "$HOME/.local/share/fnm" "$HOME/.atuin/bin" /usr/local/go/bin
 for dir in $go_home
     set -a optional_paths "$dir/bin"
 end

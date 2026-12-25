@@ -12,6 +12,8 @@ import (
 	"syscall"
 )
 
+var version = "dev"
+
 type Options struct {
 	Repo, Target, BinDir      string
 	DryRun, JSON, Interactive bool
@@ -39,8 +41,11 @@ func run() int {
 	yes := f.Bool("yes", false, "apply explicit selection without prompts")
 	tui := f.Bool("tui", false, "edit the selection in the TUI")
 	list := f.Bool("list", false, "list tools/categories without changing anything")
+	showVersion := f.Bool("version", false, "print installer version and exit")
 	dry := f.Bool("dry-run", false, "plan only; no writes, downloads or sudo")
 	jsonOut := f.Bool("json", false, "machine-readable result on stdout, logs on stderr")
+	installFlag := f.Bool("install", false, "enable package/binary installation (overrides profile.install)")
+	upgrade := f.Bool("upgrade", false, "upgrade existing release binaries when upstream differs")
 	noConfigs := f.Bool("no-configs", false, "install packages/binaries only")
 	configsOnly := f.Bool("configs-only", false, "deploy selected configs only")
 	mode := f.String("config-mode", "", "copy (default) or link")
@@ -80,6 +85,16 @@ func run() int {
 	if f.NArg() != 0 {
 		return finish(fmt.Errorf("unexpected positional arguments: %v", f.Args()))
 	}
+	if *showVersion {
+		if *jsonOut {
+			if err := json.NewEncoder(os.Stdout).Encode(map[string]string{"version": version}); err != nil {
+				return 1
+			}
+			return 0
+		}
+		fmt.Println(version)
+		return 0
+	}
 	c, err := loadCatalog()
 	if err != nil {
 		return finish(err)
@@ -107,6 +122,9 @@ func run() int {
 	if *noConfigs && *configsOnly {
 		return finish(fmt.Errorf("--no-configs and --configs-only are mutually exclusive"))
 	}
+	if *installFlag && *configsOnly {
+		return finish(fmt.Errorf("--install and --configs-only are mutually exclusive"))
+	}
 	if *tui && (*yes || *jsonOut) {
 		return finish(fmt.Errorf("--tui cannot be used with --yes or --json"))
 	}
@@ -127,6 +145,10 @@ func run() int {
 			p.Exclude = split(*exclude)
 		case "packages":
 			p.Packages = split(*packages)
+		case "install":
+			p.Install = *installFlag
+		case "upgrade":
+			p.Upgrade = *upgrade
 		}
 	})
 	if *noConfigs {

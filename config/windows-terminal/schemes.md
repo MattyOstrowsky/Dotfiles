@@ -1,57 +1,26 @@
-# Windows Terminal — Catppuccin Mocha & Nord color schemes
+# Windows Terminal — Nord color scheme
 
-Windows Terminal lives on the Windows side, so the WSL installer cannot (and
-should not) touch it. This is the one color source you set by hand. Paste one
-of the schemes below into `settings.json` and point your WSL profile at it;
-`bat`, `glow`, `atuin`, and the fish prompt inherit the terminal's 16-color
-palette, so everything visually matches once this is done.
+Windows Terminal lives on the Windows side, so the Linux dotfiles installer
+does not touch it. Paste the **Nord** scheme below into `settings.json` and
+point your Linux/WSL profile at it so the terminal palette matches the Nord
+Dark configs (`bat`, `btop`, `fish`, `glow`, `atuin`, `k9s`, `starship`,
+`lazygit`, `tmux`, `nvim`).
 
-## settings.json location
+## `settings.json` location
 
-```
+```text
 C:\Users\<you>\AppData\Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json
 ```
 
 - The `8wekyb3d8bbwe` suffix is constant for the stable MSIX build.
 - For Windows Terminal **Preview** the folder is
   `Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe`.
-- Pick whichever exists on your machine.
-- The file is **UTF-8 with BOM**. Preserve the BOM when saving — an editor
-  that strips it can make Windows Terminal fail to parse the file.
+- Preserve **UTF-8 with BOM** when saving so Windows Terminal parses the file
+  cleanly.
 
-## Color schemes
+## Nord scheme
 
-Paste one (or both) objects into the top-level `"schemes"` array:
-
-### Catppuccin Mocha
-
-```json
-{
-    "name": "Catppuccin Mocha",
-    "background": "#1E1E2E",
-    "foreground": "#CDD6F4",
-    "cursorColor": "#F5E0DC",
-    "selectionBackground": "#585B70",
-    "black": "#45475A",
-    "brightBlack": "#585B70",
-    "red": "#F38BA8",
-    "brightRed": "#F38BA8",
-    "green": "#A6E3A1",
-    "brightGreen": "#A6E3A1",
-    "yellow": "#F9E2AF",
-    "brightYellow": "#F9E2AF",
-    "blue": "#89B4FA",
-    "brightBlue": "#89B4FA",
-    "purple": "#CBA6F7",
-    "brightPurple": "#CBA6F7",
-    "cyan": "#94E2D5",
-    "brightCyan": "#94E2D5",
-    "white": "#BAC2DE",
-    "brightWhite": "#A6ADC8"
-}
-```
-
-### Nord
+Paste this object into the top-level `"schemes"` array:
 
 ```json
 {
@@ -79,35 +48,16 @@ Paste one (or both) objects into the top-level `"schemes"` array:
 }
 ```
 
-These are the canonical published schemes (catppuccin/windows-terminal and
-nordtheme/windows-terminal). Their hex values match the exact colors already
-used by the stowed `bat`, `btop`, `k9s`, `starship`, and `lazygit` configs, so
-the terminal background/foreground and the tool accent colors align.
-
 ## Step-by-step
 
-1. Open Windows Terminal → **Settings** with `Ctrl`+`,` (or the down-arrow
-   menu → Settings).
-2. Bottom-left → **Open JSON file** (opens `settings.json` in your default
-   editor).
-3. Paste **one** (or both) of the scheme objects above into the `"schemes": [ … ]`
-   array. Add a comma between objects if you paste both.
-4. Find your WSL profile under `"profiles" → "list"` — the one with
-   `"source": "Windows.Terminal.Wsl"` or your distro `guid` — and add or set:
+1. Open Windows Terminal → **Settings** (`Ctrl`+`,`) → **Open JSON file**.
+2. Add the `"Nord"` scheme object into `"schemes": [ ... ]`.
+3. Under `"profiles" → "list"`, find your Ubuntu/WSL profile and set:
    ```json
-   "colorScheme": "Catppuccin Mocha"
+   "colorScheme": "Nord"
    ```
-   (or `"Nord"`).
-5. While you're on that profile, confirm the Nerd Font face is set so glyphs
-   render:
+4. Optionally set a Nerd Font face for Starship/k9s glyphs:
    ```json
    "font": { "face": "<Nerd Font name>" }
    ```
-6. Save. The change applies live — no restart needed.
-7. To switch themes later: change only the `"colorScheme"` value on the WSL
-   profile and save.
-
-## Reminder
-
-Keep the file UTF-8 with BOM. If your editor offers "UTF-8" vs "UTF-8 with
-BOM", pick the BOM variant (Windows Terminal expects it).
+5. Save — changes apply immediately without restarting the terminal.

@@ -1,0 +1,51 @@
+# Ubuntu workstation on WSL: installs packages/binaries and links configs,
+# excluding docker (provided by Docker Desktop integration on WSL).
+version: 1
+tools:
+- curl
+- wget
+- make
+- unzip
+- fzf
+- ripgrep
+- fd-find
+- bat
+- direnv
+- glow
+- navi
+- jq
+- zoxide
+- fish
+- starship
+- atuin
+- tmux
+- git
+- gh
+- lazygit
+- actionlint
+- dive
+- lazydocker
+- docker
+- btop
+- kubectl
+- helm
+- k9s
+- age
+- sops
+- build-essential
+- python3
+- go
+- node
+- uv
+- bun
+- nvim
+exclude:
+- docker
+packages:
+- ca-certificates
+- gnupg
+- less
+install: true
+configs: true
+config_mode: link
+conflict: backup
