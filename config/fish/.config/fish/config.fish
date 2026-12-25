@@ -20,11 +20,19 @@ set -l optional_paths "$HOME/.local/bin" "$HOME/.gemini/antigravity-cli/bin" "$c
 for dir in $go_home
     set -a optional_paths "$dir/bin"
 end
-# --path avoids persistent fish_user_paths; --append preserves activated venvs.
+# --path avoids persistent fish_user_paths; --prepend --move puts Linux user-bin
+# ahead of WSL Windows interop paths while keeping optional_paths priority order.
+set -l existing_paths
 for dir in $optional_paths
     if test -d "$dir"
-        fish_add_path --global --path --append "$dir"
+        set -a existing_paths "$dir"
     end
+end
+if test (count $existing_paths) -gt 0
+    fish_add_path --global --path --prepend --move $existing_paths
+end
+if set -q VIRTUAL_ENV; and test -d "$VIRTUAL_ENV/bin"
+    fish_add_path --global --path --prepend --move "$VIRTUAL_ENV/bin"
 end
 
 if not set -q EDITOR
