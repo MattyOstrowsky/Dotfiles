@@ -9,6 +9,8 @@ config/               konfiguracje aplikacji w układzie katalogu domowego
 installer/            kod, katalog narzędzi, testy i przykłady wdrożeń
   tools.yaml          dostępne narzędzia i źródła instalacji
   examples/           profile YAML/JSON i playbook Ansible
+scripts/              skrypt startowy dla świeżego Ubuntu / WSL
+.github/workflows/    CI oraz publikacja statycznych binarek (GitHub Releases)
 Makefile
 ```
 
@@ -30,6 +32,7 @@ kategorię; spacja na narzędziu zmienia jeden wybór. `↑/↓` lub `j/k` przew
 |---|---|
 | `a` | wszystkie / żadne |
 | `i` | instalacja pakietów i binarek |
+| `u` | aktualizacja istniejących binarek `release` (SHA-256) |
 | `c` | wdrożenie konfiguracji wybranych aplikacji |
 | `m` | kopiowanie plików / dowiązania |
 | `b` | kopia zapasowa przy konflikcie / błąd |
@@ -44,7 +47,7 @@ Zapis nie nadpisuje istniejącego profilu. Można wczytać profil do TUI:
 ```
 
 Kategorie: `general`, `shell`, `git`, `containers`, `monitoring`, `cloud`,
-`kubernetes`, `automation`, `development`, `editors`, `ai`.
+`kubernetes`, `automation`, `security`, `development`, `editors`.
 Cloud i Kubernetes są opcjonalne; profil VPS ich nie zawiera.
 
 ## Profil i CLI
@@ -55,6 +58,12 @@ z repo, korzystając z istniejących binarek, także Docker Desktop i lokalnego
 Neovima. Zastosowanie: `./installer/dotfiles-install --profile
 installer/examples/workstation.yaml --yes` (polecenie w jednym wierszu).
 
+`wsl.yaml` to pełny profil bootstrapowy dla Ubuntu na WSL (`install: true`,
+`configs: true`, `config_mode: link`) z wykluczeniem `docker` (który dostarcza
+Docker Desktop) i nowoczesnym zestawem narzędzi dev/security (`uv`, `bun`,
+`node` + `npm`, `age`, `sops`, `actionlint`, `build-essential`). Zastosowanie:
+`./installer/dotfiles-install --profile installer/examples/wsl.yaml --yes`.
+
 ```yaml
 version: 1
 tools: [fish, starship, git, docker, bat, btop]
@@ -62,6 +71,7 @@ tools: [fish, starship, git, docker, bat, btop]
 # exclude: [wget]
 # packages: [ca-certificates, less]
 install: true
+# upgrade: false
 configs: true
 config_mode: copy
 conflict: backup
@@ -86,11 +96,25 @@ ten sam schemat. Nieznane pola/narzędzia/kategorie kończą się błędem.
 
 # Tylko konfiguracje, z JSON.
 ./installer/dotfiles-install --profile installer/examples/config-only.json --yes
+
+# Aktualizacja binarek release (porównanie SHA-256, bez apt upgrade).
+./installer/dotfiles-install --profile installer/examples/wsl.yaml --upgrade --dry-run
+./installer/dotfiles-install --profile installer/examples/wsl.yaml --upgrade --yes
+
+# Wersja binarki instalatora (również z --json).
+./installer/dotfiles-install --version
 ```
 
 Flagi wyboru `--tools`, `--categories`, `--exclude`, `--packages` zastępują
 odpowiadające im listy z pliku. `--no-configs` wyłącza konfiguracje;
-`--configs-only` wyłącza instalację i włącza konfiguracje.
+`--configs-only` wyłącza instalację i włącza konfiguracje; `--install` wymusza
+instalację mimo `install: false` w profilu.
+`--upgrade` (lub `upgrade: true` w profilu, domyślnie `false`) dotyczy wyłącznie
+narzędzi typu `release`: pobiera wydanie z weryfikacją SHA-256, rozpakowuje do
+katalogu tymczasowego i porównuje SHA-256 z zainstalowaną binarką w `binDir`
+(oraz `extra_bins`). Przy identycznym hashu i poprawnych aliasach nie nadpisuje
+pliku (`changed: false`, `ok (up to date)`); przy różnym podmienia atomowo
+(`rename`, `changed: true`). Nie robi `apt upgrade` i nie rusza narzędzi `external`.
 `--config-mode copy|link` i `--conflict backup|error` nadpisują profil.
 `--yes` wymaga jawnego wyboru — samo `--yes` nie instaluje wszystkiego.
 
@@ -104,7 +128,45 @@ Kod wyjścia: `0` sukces, niezerowy błąd. Przy błędzie JSON zawiera `error`.
 Przy `--dry-run` pole `changed` oznacza przewidywane zmiany; dostępność paczek
 na serwerze repozytorium i pobieranie wydań są sprawdzane podczas wykonania.
 Ponowne wykonanie pomija zgodne pliki i zainstalowane pakiety/binarki.
-Instalator zapewnia obecność narzędzi, **nie aktualizuje ich do najnowszych wersji**.
+Instalator domyślnie zapewnia obecność narzędzi bez ich aktualizowania; do
+odświeżania binarek `release` służy `--upgrade`.
+
+## Bootstrap na świeżym Ubuntu / WSL
+
+Do szybkiego startu na nowej maszynie Ubuntu (desktop, serwer lub WSL) służy
+idempotentny skrypt `scripts/bootstrap-ubuntu.sh` (bez `curl | bash`):
+
+```bash
+# Podgląd planu (automatycznie wykrywa WSL -> wsl.yaml, Ubuntu -> workstation.yaml --install)
+./scripts/bootstrap-ubuntu.sh --dry-run
+
+# Pełny bootstrap na Ubuntu z NodeSource 24 LTS i zmianą shella na fish
+./scripts/bootstrap-ubuntu.sh --node24 --shell
+
+# Aktualizacja binarek release i dowiązania ~/.aws, ~/.azure na WSL
+./scripts/bootstrap-ubuntu.sh --upgrade --wsl-links
+
+# Wymuszenie lokalnej kompilacji Go lub wybór własnego profilu
+./scripts/bootstrap-ubuntu.sh --build --profile installer/examples/vps.yaml --dry-run
+```
+
+Skrypt najpierw używa lokalnego `./installer/dotfiles-install`, jeśli istnieje
+(bez `--build`); w przeciwnym razie pobiera binarkę `dotfiles-install-linux-<arch>`
+i `SHA256SUMS` z najnowszego GitHub Release `MattyOstrowsky/Dotfiles` z weryfikacją
+`sha256sum -c`, a w razie braku release'u (lub z `--build`) doinstalowuje
+`golang-go` i `make` przez APT i wykonuje `make build`. Na końcu wypisuje
+checklistę rzeczy celowo pozostawionych poza instalatorem (`~/.gitconfig`,
+`gh auth login`, AI CLI, usługi `systemd --user`).
+
+## CI i GitHub Releases
+
+- `.github/workflows/ci.yml`: na `push` do `main` i `pull_request` uruchamia
+  `go test -race ./...`, `go vet ./...`, kompiluje statyczne binarki `linux/amd64`
+  i `linux/arm64` oraz uruchamia `cli_smoke.py` i `shell_smoke.py` (z `fish`).
+- `.github/workflows/release.yml`: na tagu `v*` lub ręcznym `workflow_dispatch`
+  buduje statyczne binarki `dotfiles-install-linux-amd64` i
+  `dotfiles-install-linux-arm64` z osadzoną wersją (`-ldflags "-s -w -X main.version=..."`),
+  generuje `SHA256SUMS` i publikuje GitHub Release.
 
 ## Pliki, uprawnienia i kopie zapasowe
 
@@ -136,10 +198,10 @@ APT używa `--no-install-recommends`, DNF wyłącza słabe zależności.
 Pacman nie wykonuje osobnego `-Sy` ani automatycznej aktualizacji całego systemu;
 wcześniej utrzymuj system przez normalne `pacman -Syu`.
 Brak mapowania pakietu dla danej dystrybucji powoduje jawny błąd.
-Wydania upstream dla amd64/arm64 są weryfikowane przez SHA-256; brak sumy lub
-niezgodność przerywa instalację. Nie ma `curl | bash`.
-`terraform`, `opencode`, `omp` są jawnie oznaczone jako zewnętrzne:
-instalator obsługuje ich dostępne konfiguracje, a nie instalację programów.
+Wydania upstream dla amd64/arm64 (`.tar.gz`, `.zip` lub raw binarki) są
+weryfikowane przez SHA-256; brak sumy lub niezgodność przerywa instalację.
+Nie ma `curl | bash`. `terraform` jest jawnie oznaczony jako zewnętrzny:
+instalator nie zarządza jego instalacją.
 
 ## Fish, prompt i Nord
 
@@ -155,7 +217,7 @@ podmienia `cat`, `bat`, `grep`, `top`, `ls` ani `cd`. Starship używa dwuwierszo
 lub `exec fish`, aby pozbyć się funkcji utworzonych przez stary config.
 
 Nord obejmuje fish/fzf, Starship, Git diff, bat, btop, lazygit, lazydocker,
-k9s, glow, Atuin, tmux, Neovim, OpenCode i OMP. Neovim ma mały config bez pluginów,
+k9s, glow, Atuin, tmux i Neovim. Neovim ma mały config bez pluginów,
 klonowania repozytoriów czy zależności od Nerd Fonts. Git nie ustawia nazwiska,
 maila ani credential helpera — lokalna tożsamość pozostaje w `~/.gitconfig`.
 Docker i zwykłe CLI bez obsługi motywów używają kolorów terminala.
@@ -185,8 +247,9 @@ Zmiany lokalnego profilu/configów trzeba najpierw wdrożyć, aby plan instalato
 odpowiadał ich nowej wersji. Go i Ansible nie są potrzebne na VM;
 Ansible wymaga tam Python 3 i dostępu przez SSH.
 
-Profil `vps.yaml` jest mały: fish, Git, Docker/Compose/Buildx,
-wyszukiwanie, jq, bat, btop i tmux. Nie instaluje Starshipa: na świeżym VPS
+Profil `vps.yaml` jest kompaktowy: fish, Git, Docker/Compose/Buildx,
+wyszukiwanie (`ripgrep`, `fzf`), `curl`, `jq`, `bat`, `btop`, `tmux`, `nvim`,
+`atuin`, `glow`, `navi`, `dive`, `lazygit` i `lazydocker`. Nie instaluje Starshipa: na świeżym VPS
 fish używa swojego zwykłego promptu. Wspólny config fish uruchamia Starshipa
 tylko tam, gdzie jego binarka jest zainstalowana. Docker pochodzi z repozytorium Ubuntu
 (`docker.io`, `docker-compose-v2`, `docker-buildx`), nie z mieszaniny pakietów

@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: installer/go.mod
+          cache-dependency-path: installer/go.sum
+
+      - name: Run Go unit tests with race detector
+        working-directory: installer
+        run: go test -race -v ./...
+
+      - name: Run go vet
+        working-directory: installer
+        run: go vet ./...
+
+      - name: Build static Linux binaries (amd64 and arm64)
+        working-directory: installer
+        env:
+          VERSION: ci-${{ github.sha }}
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o dotfiles-install .
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o dotfiles-install-linux-arm64 .
+          ./dotfiles-install --version
+          rm -f dotfiles-install-linux-arm64
+
+      - name: Run CLI smoke tests
+        run: python3 installer/tests/cli_smoke.py
+
+      - name: Install fish for shell smoke tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fish
+
+      - name: Run shell smoke tests
+        run: python3 installer/tests/shell_smoke.py
